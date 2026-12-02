@@ -9,7 +9,7 @@ import { todayString } from '../utils/dates';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
 import Highlight from '../components/Highlight';
-import { colors, spacing, radius, fonts } from '../theme';
+import { colors, spacing, radius, fonts, subjectColor } from '../theme';
 
 const PRIORITY_COLORS = { Low: colors.success, Medium: colors.accent, High: colors.danger };
 
@@ -74,7 +74,7 @@ export default function TodoListScreen({ navigation }) {
     const late = isOverdue(item);
     return (
       <Card
-        accent={item.completed ? colors.border : PRIORITY_COLORS[item.priority] || colors.border}
+       accent={item.completed ? colors.border : item.subject ? subjectColor(item.subject) : colors.border}
         onPress={() => navigation.navigate('TaskDetails', { id: item.id })}
       >
         <View style={styles.cardRow}>

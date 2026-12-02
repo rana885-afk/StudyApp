@@ -8,11 +8,13 @@ import Button from '../components/Button';
 import Highlight from '../components/Highlight';
 import StickyNoteInput from '../components/StickyNoteInput';
 import { useSchedule } from '../viewmodels/useSchedule';
+import { useSubjects } from '../viewmodels/useSubjects';
 import { parseTime12, formatTime12 } from '../utils/time';
 import { colors, spacing, radius } from '../theme';
 
 export default function AddStudySessionScreen({ navigation, route }) {
   const { days, addSession, updateSession, getSession } = useSchedule();
+  const { subjects } = useSubjects();
   const editId = route.params?.id;
   const existing = editId ? getSession(editId) : null;
 
@@ -28,7 +30,11 @@ export default function AddStudySessionScreen({ navigation, route }) {
     const start24 = parseTime12(startTime);
     const end24 = parseTime12(endTime);
 
-    if (!subject.trim()) e.subject = 'Subject is required.';
+    if (!subject.trim()) {
+      e.subject = 'Pick a subject.';
+    } else if (!subjects.some((s) => s.name.toLowerCase() === subject.trim().toLowerCase())) {
+      e.subject = 'Choose one of your subjects.';
+    }
     if (!start24) e.startTime = 'Use h:mm AM/PM (e.g. 4:30 PM).';
     if (!end24) e.endTime = 'Use h:mm AM/PM (e.g. 6:00 PM).';
     if (start24 && end24 && end24 <= start24) {
@@ -68,14 +74,28 @@ export default function AddStudySessionScreen({ navigation, route }) {
           {existing ? 'Change when and what you study.' : 'Block out the time so it actually happens.'}
         </Text>
 
-        <AuthInput
-          label="Subject"
-          placeholder="e.g. Physics"
-          autoCapitalize="words"
-          value={subject}
-          onChangeText={setSubject}
-          error={errors.subject}
-        />
+        <Text style={styles.label}>Subject</Text>
+        {subjects.length === 0 ? (
+          <Text style={styles.hint}>
+            You have no subjects yet. Add one from the Subjects tab first.
+          </Text>
+        ) : (
+          <View style={styles.dayWrap}>
+            {subjects.map((s) => {
+              const active = subject.trim().toLowerCase() === s.name.toLowerCase();
+              return (
+                <TouchableOpacity
+                  key={s.id}
+                  style={[styles.chip, active && styles.chipActive]}
+                  onPress={() => setSubject(s.name)}
+                >
+                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{s.name}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        )}
+        {!!errors.subject && <Text style={styles.errorText}>{errors.subject}</Text>}
 
         <Text style={styles.label}>Day</Text>
         <View style={styles.dayWrap}>
@@ -141,6 +161,8 @@ const styles = StyleSheet.create({
     fontSize: 11, fontWeight: '800', letterSpacing: 1.2,
     color: colors.textMuted, textTransform: 'uppercase', marginBottom: spacing.sm,
   },
+  hint: { color: colors.textMuted, marginBottom: spacing.md },
+  errorText: { color: colors.danger, fontSize: 13, marginBottom: spacing.md },
   dayWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
   chip: {
     paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.md,

@@ -6,7 +6,7 @@ import { useSchedule } from '../viewmodels/useSchedule';
 import { formatTime12 } from '../utils/time';
 import Card from '../components/Card';
 import EmptyState from '../components/EmptyState';
-import { colors, spacing, radius, fonts } from '../theme';
+import { colors, spacing, radius, fonts, subjectColor } from '../theme';
 
 const JS_DAY_NAMES = [
   'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
@@ -18,26 +18,29 @@ export default function WeeklyScheduleScreen({ navigation }) {
 
   const data = sessionsForDay(selectedDay);
 
-  const renderItem = ({ item }) => (
-    <Card
-      accent={colors.primary}
-      onPress={() => navigation.navigate('SessionDetails', { id: item.id })}
-    >
-      <View style={styles.cardRow}>
-        <View style={styles.timeBox}>
-          <Text style={styles.time}>{formatTime12(item.startTime)}</Text>
-          <Text style={styles.timeTo}>to</Text>
-          <Text style={styles.time}>{formatTime12(item.endTime)}</Text>
+  const renderItem = ({ item }) => {
+    const color = subjectColor(item.subject);
+    return (
+      <Card
+        accent={color}
+        onPress={() => navigation.navigate('SessionDetails', { id: item.id })}
+      >
+        <View style={styles.cardRow}>
+          <View style={styles.timeBox}>
+            <Text style={[styles.time, { color }]}>{formatTime12(item.startTime)}</Text>
+            <Text style={styles.timeTo}>to</Text>
+            <Text style={[styles.time, { color }]}>{formatTime12(item.endTime)}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.subject}>{item.subject}</Text>
+            {!!item.notes && (
+              <Text style={styles.notes} numberOfLines={1}>{item.notes}</Text>
+            )}
+          </View>
         </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.subject}>{item.subject}</Text>
-          {!!item.notes && (
-            <Text style={styles.notes} numberOfLines={1}>{item.notes}</Text>
-          )}
-        </View>
-      </View>
-    </Card>
-  );
+      </Card>
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right']}>
@@ -127,7 +130,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', paddingRight: spacing.md, marginRight: spacing.md,
     borderRightWidth: 1, borderRightColor: colors.border,
   },
-  time: { fontWeight: '800', color: colors.primary, fontSize: 13 },
+  time: { fontWeight: '800', fontSize: 13 },
   timeTo: { fontSize: 11, color: colors.textMuted },
   subject: { fontFamily: fonts.heading, fontSize: 17, fontWeight: '700', color: colors.text },
   notes: { fontSize: 13, color: colors.textMuted, marginTop: 2 },
