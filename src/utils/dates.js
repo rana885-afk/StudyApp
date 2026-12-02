@@ -26,3 +26,16 @@ export const parseDate = (s) => {
 };
 
 export const dayName = (date) => DAY_NAMES[date.getDay()];
+
+// Returns "YYYY-MM-DD" of `dayNameStr` (e.g. "Tuesday") inside the current week.
+// The week starts on `weekStartName` (use days[0] from useSchedule, so it matches the tabs).
+export const dateStringForDayInWeek = (dayNameStr, weekStartName, today = new Date()) => {
+  const startIndex = DAY_NAMES.indexOf(weekStartName);
+  const targetIndex = DAY_NAMES.indexOf(dayNameStr);
+  if (startIndex < 0 || targetIndex < 0) return null;
+
+  const back = (today.getDay() - startIndex + 7) % 7;      // days since the week started
+  const weekStart = addDays(today, -back);
+  const offset = (targetIndex - startIndex + 7) % 7;       // days from week start to target
+  return toDateString(addDays(weekStart, offset));
+};

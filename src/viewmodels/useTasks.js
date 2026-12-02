@@ -58,9 +58,18 @@ export function TasksProvider({ children }) {
   const deleteTask = (id) =>
     setTasks((prev) => prev.filter((t) => t.id !== id));
 
+  // Saves the completion time, so the "Last 7 days" chart counts the task on the day it was finished
   const toggleComplete = (id) =>
     setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t))
+      prev.map((t) => {
+        if (t.id !== id) return t;
+        const completed = !t.completed;
+        return {
+          ...t,
+          completed,
+          completedAt: completed ? new Date().toISOString() : null,
+        };
+      })
     );
 
   const getTask = (id) => tasks.find((t) => t.id === id);
