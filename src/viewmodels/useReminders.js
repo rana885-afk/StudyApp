@@ -76,9 +76,13 @@ export function RemindersProvider({ children }) {
       setEnabled(false);
       return;
     }
-    (async () => {
-      const raw = await AsyncStorage.getItem(storageKey);
-      setEnabled(raw === 'true');
+        (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(storageKey);
+        setEnabled(raw === 'true');
+      } catch (err) {
+        setEnabled(false);
+      }
     })();
   }, [storageKey]);
 

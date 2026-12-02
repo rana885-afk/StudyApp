@@ -1,73 +1,89 @@
-// ViewModel: Pomodoro timer logic (study / break, start / pause / reset).
-import { useEffect, useRef, useState } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Vibration } from 'react-native';
 
+// Defaults (kept as exports in case another file imports them)
 export const STUDY_MINUTES = 25;
 export const BREAK_MINUTES = 5;
+export const MIN_MINUTES = 1;
+export const MAX_MINUTES = 180;
 
-const totalSeconds = (mode) =>
-  (mode === 'study' ? STUDY_MINUTES : BREAK_MINUTES) * 60;
+export const clampMinutes = (n) => {
+  const v = parseInt(n, 10);
+  if (isNaN(v)) return MIN_MINUTES;
+  return Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, v));
+};
+
+export const formatTime = (sec) => {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
 
 export function useTimer() {
+  const [studyMin, setStudyMinRaw] = useState(STUDY_MINUTES);
+  const [breakMin, setBreakMinRaw] = useState(BREAK_MINUTES);
   const [mode, setMode] = useState('study'); // 'study' | 'break'
-  const [secondsLeft, setSecondsLeft] = useState(totalSeconds('study'));
+  const [left, setLeft] = useState(STUDY_MINUTES * 60);
   const [isRunning, setIsRunning] = useState(false);
   const [completedSessions, setCompletedSessions] = useState(0);
-  const endTimeRef = useRef(null);
+  const endRef = useRef(0);
 
-  // Tick: compare with the real clock so the timer stays accurate
+  const total = (mode === 'study' ? studyMin : breakMin) * 60;
+
+  // When idle, keep the display in sync with the chosen durations / mode
+  useEffect(() => {
+    if (!isRunning) setLeft(total);
+  }, [mode, studyMin, breakMin]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Countdown based on an end timestamp (accurate even if the app lags)
   useEffect(() => {
     if (!isRunning) return undefined;
-
     const id = setInterval(() => {
-      const left = Math.max(
-        0,
-        Math.round((endTimeRef.current - Date.now()) / 1000)
-      );
-      setSecondsLeft(left);
-
-      if (left === 0) {
-        Vibration.vibrate([0, 500, 300, 500]);
+      const remaining = Math.max(0, Math.round((endRef.current - Date.now()) / 1000));
+      setLeft(remaining);
+      if (remaining === 0) {
+        clearInterval(id);
         setIsRunning(false);
-
-        const nextMode = mode === 'study' ? 'break' : 'study';
+        Vibration.vibrate([0, 400, 200, 400]);
         if (mode === 'study') setCompletedSessions((c) => c + 1);
-        setMode(nextMode);
-        setSecondsLeft(totalSeconds(nextMode));
+        setMode((m) => (m === 'study' ? 'break' : 'study'));
       }
     }, 250);
-
     return () => clearInterval(id);
   }, [isRunning, mode]);
 
-  const start = () => {
-    endTimeRef.current = Date.now() + secondsLeft * 1000;
+  const start = useCallback(() => {
+    endRef.current = Date.now() + left * 1000;
     setIsRunning(true);
-  };
+  }, [left]);
 
-  const pause = () => setIsRunning(false);
+  const pause = useCallback(() => setIsRunning(false), []);
 
-  const reset = () => {
+  const reset = useCallback(() => {
     setIsRunning(false);
-    setSecondsLeft(totalSeconds(mode));
-  };
+    setLeft(total);
+  }, [total]);
 
-  const switchMode = (newMode) => {
+  const switchMode = useCallback((m) => {
     setIsRunning(false);
-    setMode(newMode);
-    setSecondsLeft(totalSeconds(newMode));
-  };
+    setMode(m);
+  }, []);
 
-  const minutes = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
-  const seconds = String(secondsLeft % 60).padStart(2, '0');
-  const progress = 1 - secondsLeft / totalSeconds(mode);
+  const setStudyMinutes = useCallback((n) => setStudyMinRaw(clampMinutes(n)), []);
+  const setBreakMinutes = useCallback((n) => setBreakMinRaw(clampMinutes(n)), []);
+
+  const progress = total > 0 ? 1 - left / total : 0;
 
   return {
     mode,
     isRunning,
     completedSessions,
-    display: `${minutes}:${seconds}`,
+    display: formatTime(left),
     progress,
+    studyMin,
+    breakMin,
+    setStudyMinutes,
+    setBreakMinutes,
     start,
     pause,
     reset,

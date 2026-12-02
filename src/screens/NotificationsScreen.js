@@ -1,9 +1,13 @@
 import React from 'react';
-import { View, Text, Switch, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, Switch, ScrollView, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useReminders } from '../viewmodels/useReminders';
 import { useTasks } from '../viewmodels/useTasks';
 import { todayString, toDateString, addDays } from '../utils/dates';
+import Card from '../components/Card';
+import EmptyState from '../components/EmptyState';
+import { colors, spacing, radius, shadow, fonts } from '../theme';
 
 export default function NotificationsScreen({ navigation }) {
   const { enabled, enable, disable, scheduledCount } = useReminders();
@@ -32,32 +36,34 @@ export default function NotificationsScreen({ navigation }) {
   const Section = ({ title, items, color }) =>
     items.length === 0 ? null : (
       <View>
-        <Text style={[styles.section, { color }]}>{title} ({items.length})</Text>
+        <Text style={[styles.section, { color }]}>
+          {title} ({items.length})
+        </Text>
         {items.map((t) => (
-          <TouchableOpacity
+          <Card
             key={t.id}
-            style={styles.row}
+            accent={color}
             onPress={() => navigation.navigate('TaskDetails', { id: t.id })}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowTitle}>{t.title}</Text>
-              <Text style={styles.rowMeta}>
-                {[t.subject, `Due ${t.dueDate}`].filter(Boolean).join('  •  ')}
-              </Text>
+            <View style={styles.rowInner}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rowTitle}>{t.title}</Text>
+                <Text style={styles.rowMeta}>
+                  {[t.subject, `Due ${t.dueDate}`].filter(Boolean).join('  ·  ')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>
-            <Text style={styles.arrow}>›</Text>
-          </TouchableOpacity>
+          </Card>
         ))}
       </View>
     );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.header}>Reminders</Text>
-
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.settingCard}>
-          <View style={{ flex: 1, paddingRight: 12 }}>
+          <View style={{ flex: 1, paddingRight: spacing.md }}>
             <Text style={styles.settingTitle}>Task reminders</Text>
             <Text style={styles.settingText}>
               Get a notification the evening before (6 PM) and the morning of the due date (9 AM).
@@ -69,18 +75,20 @@ export default function NotificationsScreen({ navigation }) {
           <Switch
             value={enabled}
             onValueChange={onToggle}
-            trackColor={{ true: '#4F46E5' }}
+            trackColor={{ true: colors.primary, false: colors.border }}
+            thumbColor="#fff"
           />
         </View>
 
-        <Section title="Overdue" items={overdue} color="#EF4444" />
-        <Section title="Due in the next 7 days" items={soon} color="#F59E0B" />
-        <Section title="Later" items={later} color="#6B7280" />
+        <Section title="Overdue" items={overdue} color={colors.danger} />
+        <Section title="Due in the next 7 days" items={soon} color="#9A6B12" />
+        <Section title="Later" items={later} color={colors.textMuted} />
 
         {withDate.length === 0 && (
-          <Text style={styles.empty}>
-            No upcoming tasks. Add a due date to a task and it will appear here.
-          </Text>
+          <EmptyState
+            icon="notifications-outline"
+            text="No upcoming tasks. Add a due date to a task and it will appear here."
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -88,23 +96,20 @@ export default function NotificationsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
-  content: { padding: 20, paddingBottom: 40 },
-  header: { fontSize: 26, fontWeight: '800', color: '#111827', marginBottom: 16 },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, paddingBottom: spacing.xl },
   settingCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
-    borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', padding: 18,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.card,
+    borderRadius: radius.md, padding: spacing.md, ...shadow,
   },
-  settingTitle: { fontSize: 17, fontWeight: '700', color: '#111827' },
-  settingText: { color: '#6B7280', marginTop: 4, fontSize: 13 },
-  settingCount: { color: '#4F46E5', marginTop: 6, fontWeight: '600', fontSize: 13 },
-  section: { fontSize: 16, fontWeight: '700', marginTop: 24, marginBottom: 10 },
-  row: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
-    borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', padding: 14, marginBottom: 8,
+  settingTitle: { fontFamily: fonts.heading, fontSize: 18, fontWeight: '700', color: colors.text },
+  settingText: { color: colors.textMuted, marginTop: 4, fontSize: 13 },
+  settingCount: { color: colors.primary, marginTop: 6, fontWeight: '700', fontSize: 13 },
+  section: {
+    fontFamily: fonts.heading, fontSize: 17, fontWeight: '700',
+    marginTop: spacing.lg, marginBottom: spacing.sm,
   },
-  rowTitle: { fontWeight: '700', color: '#111827', fontSize: 15 },
-  rowMeta: { color: '#6B7280', fontSize: 13, marginTop: 2 },
-  arrow: { fontSize: 24, color: '#9CA3AF' },
-  empty: { textAlign: 'center', color: '#9CA3AF', marginTop: 40 },
+  rowInner: { flexDirection: 'row', alignItems: 'center' },
+  rowTitle: { fontWeight: '700', color: colors.text, fontSize: 15 },
+  rowMeta: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
 });

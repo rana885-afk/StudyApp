@@ -4,8 +4,12 @@ import {
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import AuthInput from '../components/AuthInput';
+import Button from '../components/Button';
+import Highlight from '../components/Highlight';
+import StickyNoteInput from '../components/StickyNoteInput';
 import { useSchedule } from '../viewmodels/useSchedule';
 import { parseTime12, formatTime12 } from '../utils/time';
+import { colors, spacing, radius } from '../theme';
 
 export default function AddStudySessionScreen({ navigation, route }) {
   const { days, addSession, updateSession, getSession } = useSchedule();
@@ -57,7 +61,12 @@ export default function AddStudySessionScreen({ navigation, route }) {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.header}>{existing ? 'Edit Session' : 'New Study Session'}</Text>
+        <Highlight size={28} style={styles.header}>
+          {existing ? 'Edit session' : 'New study session'}
+        </Highlight>
+        <Text style={styles.sub}>
+          {existing ? 'Change when and what you study.' : 'Block out the time so it actually happens.'}
+        </Text>
 
         <AuthInput
           label="Subject"
@@ -70,17 +79,20 @@ export default function AddStudySessionScreen({ navigation, route }) {
 
         <Text style={styles.label}>Day</Text>
         <View style={styles.dayWrap}>
-          {days.map((d) => (
-            <TouchableOpacity
-              key={d}
-              style={[styles.chip, day === d && styles.chipActive]}
-              onPress={() => setDay(d)}
-            >
-              <Text style={[styles.chipText, day === d && styles.chipTextActive]}>
-                {d.slice(0, 3)}
-              </Text>
-            </TouchableOpacity>
-          ))}
+          {days.map((d) => {
+            const active = day === d;
+            return (
+              <TouchableOpacity
+                key={d}
+                style={[styles.chip, active && styles.chipActive]}
+                onPress={() => setDay(d)}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {d.slice(0, 3)}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         <View style={styles.timeRow}>
@@ -106,42 +118,38 @@ export default function AddStudySessionScreen({ navigation, route }) {
           </View>
         </View>
 
-        <AuthInput
+        <StickyNoteInput
           label="Notes (optional)"
           placeholder="What will you study?"
           autoCapitalize="sentences"
-          multiline
           value={notes}
           onChangeText={setNotes}
         />
 
-        <TouchableOpacity style={styles.saveBtn} onPress={onSave}>
-          <Text style={styles.saveText}>{existing ? 'Save Changes' : 'Add Session'}</Text>
-        </TouchableOpacity>
+        <Button title={existing ? 'Save changes' : 'Add session'} onPress={onSave} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F9FAFB' },
-  container: { padding: 20, paddingBottom: 40 },
-  header: { fontSize: 26, fontWeight: '800', color: '#111827', marginBottom: 20 },
-  label: { fontSize: 14, fontWeight: '600', color: '#1F2937', marginBottom: 8 },
-  dayWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 },
-  chip: {
-    paddingVertical: 10, paddingHorizontal: 14, borderRadius: 10,
-    borderWidth: 1, borderColor: '#D1D5DB', backgroundColor: '#fff',
-    marginRight: 8, marginBottom: 8,
+  flex: { flex: 1, backgroundColor: colors.background },
+  container: { padding: spacing.lg, paddingBottom: spacing.xl },
+  header: { marginTop: spacing.xs },
+  sub: { color: colors.textMuted, marginTop: spacing.sm, marginBottom: spacing.lg },
+  label: {
+    fontSize: 11, fontWeight: '800', letterSpacing: 1.2,
+    color: colors.textMuted, textTransform: 'uppercase', marginBottom: spacing.sm,
   },
-  chipActive: { backgroundColor: '#4F46E5', borderColor: '#4F46E5' },
-  chipText: { color: '#374151', fontWeight: '600' },
+  dayWrap: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
+  chip: {
+    paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.md,
+    borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.card,
+    marginRight: spacing.sm, marginBottom: spacing.sm,
+  },
+  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chipText: { color: colors.textMuted, fontWeight: '700' },
   chipTextActive: { color: '#fff' },
   timeRow: { flexDirection: 'row' },
-  timeCol: { flex: 1, marginRight: 8 },
-  saveBtn: {
-    height: 50, borderRadius: 12, backgroundColor: '#4F46E5',
-    alignItems: 'center', justifyContent: 'center', marginTop: 8,
-  },
-  saveText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  timeCol: { flex: 1, marginRight: spacing.sm },
 });

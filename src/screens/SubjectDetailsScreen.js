@@ -1,8 +1,13 @@
 import React from 'react';
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useSubjects } from '../viewmodels/useSubjects';
 import { useTasks } from '../viewmodels/useTasks';
+import Card from '../components/Card';
+import Button from '../components/Button';
+import EmptyState from '../components/EmptyState';
+import { colors, spacing, radius, fonts, subjectColor } from '../theme';
 
 export default function SubjectDetailsScreen({ navigation, route }) {
   const { getSubject, deleteSubject } = useSubjects();
@@ -13,7 +18,7 @@ export default function SubjectDetailsScreen({ navigation, route }) {
   if (!subject) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.empty}>This subject no longer exists.</Text>
+        <EmptyState icon="help-circle-outline" text="This subject no longer exists." />
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>Go Back</Text>
         </TouchableOpacity>
@@ -21,10 +26,13 @@ export default function SubjectDetailsScreen({ navigation, route }) {
     );
   }
 
+  const color = subjectColor(subject.name);
+
   const subjectTasks = tasks.filter(
     (t) => t.subject.trim().toLowerCase() === subject.name.toLowerCase()
   );
   const doneCount = subjectTasks.filter((t) => t.completed).length;
+  const percent = subjectTasks.length ? Math.round((doneCount / subjectTasks.length) * 100) : 0;
 
   const onDelete = () => {
     Alert.alert(
@@ -45,32 +53,40 @@ export default function SubjectDetailsScreen({ navigation, route }) {
   };
 
   const renderItem = ({ item }) => (
-    <TouchableOpacity
-      style={styles.taskCard}
+    <Card
+      accent={item.completed ? colors.border : color}
       onPress={() => navigation.navigate('TaskDetails', { id: item.id })}
     >
-      <TouchableOpacity
-        style={[styles.check, item.completed && styles.checkDone]}
-        onPress={() => toggleComplete(item.id)}
-      >
-        {item.completed && <Text style={styles.checkMark}>✓</Text>}
-      </TouchableOpacity>
-      <View style={styles.taskBody}>
-        <Text style={[styles.taskTitle, item.completed && styles.taskDone]}>
-          {item.title}
-        </Text>
-        {!!item.dueDate && <Text style={styles.meta}>Due {item.dueDate}</Text>}
+      <View style={styles.taskRow}>
+        <TouchableOpacity
+          style={[styles.check, item.completed && styles.checkDone]}
+          onPress={() => toggleComplete(item.id)}
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
+          {item.completed && <Ionicons name="checkmark" size={16} color="#fff" />}
+        </TouchableOpacity>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.taskTitle, item.completed && styles.taskDone]}>{item.title}</Text>
+          {!!item.dueDate && <Text style={styles.meta}>Due {item.dueDate}</Text>}
+        </View>
       </View>
-    </TouchableOpacity>
+    </Card>
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={[styles.banner, { backgroundColor: subject.color }]}>
-        <Text style={styles.bannerTitle}>{subject.name}</Text>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      {/* Notebook cover */}
+      <View style={[styles.banner, { backgroundColor: color }]}>
+        <View style={styles.spine} />
+        <View style={styles.label}>
+          <Text style={styles.bannerTitle}>{subject.name}</Text>
+        </View>
         <Text style={styles.bannerSub}>
           {doneCount} of {subjectTasks.length} tasks completed
         </Text>
+        <View style={styles.barBg}>
+          <View style={[styles.barFill, { width: `${percent}%` }]} />
+        </View>
       </View>
 
       <FlatList
@@ -78,15 +94,26 @@ export default function SubjectDetailsScreen({ navigation, route }) {
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
         contentContainerStyle={styles.list}
+        showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <Text style={styles.empty}>
-            No tasks for this subject yet. When you add a task, type "{subject.name}" in its Subject field.
-          </Text>
+          <EmptyState
+            icon="reader-outline"
+            text={`No tasks yet. When you add a task, type "${subject.name}" in its Subject field.`}
+          />
         }
         ListFooterComponent={
-          <TouchableOpacity style={styles.deleteBtn} onPress={onDelete}>
-            <Text style={styles.deleteText}>Delete Subject</Text>
-          </TouchableOpacity>
+          <View>
+            <Button
+              title="Study videos on YouTube"
+              icon="logo-youtube"
+              onPress={() => navigation.navigate('StudyVideos', { subject: subject.name })}
+              style={{ marginTop: spacing.lg }}
+            />
+            <TouchableOpacity style={styles.deleteBtn} onPress={onDelete}>
+              <Ionicons name="trash-outline" size={18} color={colors.danger} />
+              <Text style={styles.deleteText}>Delete subject</Text>
+            </TouchableOpacity>
+          </View>
         }
       />
     </SafeAreaView>
@@ -94,31 +121,45 @@ export default function SubjectDetailsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
-  banner: { padding: 24, paddingTop: 28 },
-  bannerTitle: { fontSize: 26, fontWeight: '800', color: '#fff' },
-  bannerSub: { fontSize: 14, color: '#fff', opacity: 0.9, marginTop: 4 },
-  list: { padding: 20 },
-  taskCard: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff',
-    borderRadius: 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: '#E5E7EB',
+  container: { flex: 1, backgroundColor: colors.background },
+
+  banner: {
+    padding: spacing.lg, paddingLeft: spacing.lg + 14, overflow: 'hidden',
+    borderBottomRightRadius: 16,
   },
+  spine: {
+    position: 'absolute', left: 0, top: 0, bottom: 0, width: 14,
+    backgroundColor: 'rgba(0,0,0,0.22)',
+  },
+  label: {
+    alignSelf: 'flex-start', backgroundColor: '#FFFEFA',
+    paddingVertical: 8, paddingHorizontal: 14, borderRadius: 3,
+  },
+  bannerTitle: { fontFamily: fonts.heading, fontSize: 26, fontWeight: '700', color: colors.text },
+  bannerSub: { fontSize: 14, color: '#fff', fontWeight: '600', marginTop: spacing.md },
+  barBg: {
+    height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)',
+    marginTop: spacing.sm, overflow: 'hidden',
+  },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: '#fff' },
+
+  list: { padding: spacing.md, paddingBottom: spacing.xl },
+  taskRow: { flexDirection: 'row', alignItems: 'center' },
   check: {
-    width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#9CA3AF',
-    alignItems: 'center', justifyContent: 'center', marginRight: 12,
+    width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.textMuted,
+    alignItems: 'center', justifyContent: 'center', marginRight: spacing.md,
   },
-  checkDone: { backgroundColor: '#4F46E5', borderColor: '#4F46E5' },
-  checkMark: { color: '#fff', fontWeight: '800' },
-  taskBody: { flex: 1 },
-  taskTitle: { fontSize: 16, fontWeight: '700', color: '#111827' },
-  taskDone: { textDecorationLine: 'line-through', color: '#9CA3AF' },
-  meta: { fontSize: 13, color: '#6B7280', marginTop: 2 },
-  empty: { textAlign: 'center', color: '#6B7280', marginTop: 40, fontSize: 15, paddingHorizontal: 20 },
+  checkDone: { backgroundColor: colors.success, borderColor: colors.success },
+  taskTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  taskDone: { textDecorationLine: 'line-through', color: colors.textMuted },
+  meta: { fontSize: 12, color: colors.textMuted, marginTop: 2 },
+
   deleteBtn: {
-    height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#EF4444',
-    alignItems: 'center', justifyContent: 'center', marginTop: 20,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    height: 48, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.danger,
+    marginTop: spacing.md,
   },
-  deleteText: { color: '#EF4444', fontSize: 16, fontWeight: '700' },
-  backBtn: { alignSelf: 'center', marginTop: 20 },
-  backText: { color: '#4F46E5', fontWeight: '700', fontSize: 16 },
+  deleteText: { color: colors.danger, fontSize: 15, fontWeight: '700', marginLeft: 8 },
+  backBtn: { alignSelf: 'center', marginTop: spacing.lg },
+  backText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
 });

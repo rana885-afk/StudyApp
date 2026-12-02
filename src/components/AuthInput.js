@@ -1,23 +1,37 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colors, spacing } from '../theme';
 
-export default function AuthInput({ label, error, secureTextEntry, ...props }) {
-  const [hidden, setHidden] = useState(!!secureTextEntry);
+// Underlined field, like a line on a notebook page
+export default function AuthInput({ label, error, secureTextEntry, style, ...rest }) {
+  const [focused, setFocused] = useState(false);
+  const [hidden, setHidden] = useState(true);
+  const isPassword = !!secureTextEntry;
 
   return (
-    <View style={styles.wrapper}>
+    <View style={styles.wrap}>
       <Text style={styles.label}>{label}</Text>
-      <View style={[styles.field, error && styles.fieldError]}>
+      <View
+        style={[
+          styles.field,
+          focused && { borderBottomColor: colors.primary },
+          !!error && { borderBottomColor: colors.danger },
+        ]}
+      >
         <TextInput
-          style={styles.input}
-          placeholderTextColor="#9AA0A6"
-          secureTextEntry={hidden}
+          style={[styles.input, style]}
+          placeholderTextColor={colors.textMuted}
           autoCapitalize="none"
-          {...props}
+          autoCorrect={false}
+          secureTextEntry={isPassword && hidden}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+          {...rest}
         />
-        {secureTextEntry && (
-          <TouchableOpacity onPress={() => setHidden((h) => !h)}>
-            <Text style={styles.toggle}>{hidden ? 'Show' : 'Hide'}</Text>
+        {isPassword && (
+          <TouchableOpacity onPress={() => setHidden((h) => !h)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <Ionicons name={hidden ? 'eye-outline' : 'eye-off-outline'} size={20} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
@@ -27,19 +41,15 @@ export default function AuthInput({ label, error, secureTextEntry, ...props }) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', color: '#1F2937', marginBottom: 6 },
-  field: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    backgroundColor: '#FFFFFF',
+  wrap: { marginBottom: spacing.lg },
+  label: {
+    fontSize: 11, fontWeight: '800', letterSpacing: 1.2,
+    color: colors.textMuted, textTransform: 'uppercase',
   },
-  fieldError: { borderColor: '#DC2626' },
-  input: { flex: 1, height: 48, fontSize: 16, color: '#111827' },
-  toggle: { color: '#4F46E5', fontWeight: '600' },
-  error: { color: '#DC2626', fontSize: 12, marginTop: 4 },
+  field: {
+    flexDirection: 'row', alignItems: 'center',
+    borderBottomWidth: 1.5, borderBottomColor: colors.border,
+  },
+  input: { flex: 1, paddingVertical: 10, fontSize: 16, color: colors.text },
+  error: { color: colors.danger, fontSize: 12, marginTop: 4, fontWeight: '600' },
 });

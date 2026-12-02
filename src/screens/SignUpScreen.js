@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView,
-  Platform, ScrollView, ActivityIndicator, Alert,
-} from 'react-native';
+import { Alert } from 'react-native';
+import AuthLayout from '../components/AuthLayout';
 import AuthInput from '../components/AuthInput';
+import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 
 export default function SignUpScreen({ navigation }) {
@@ -38,73 +37,46 @@ export default function SignUpScreen({ navigation }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <AuthLayout
+      title="Start your notebook"
+      subtitle="Create an account to organize your study time."
+      footerText="Already have an account?"
+      footerLink="Log In"
+      onFooterPress={() => navigation.navigate('Login')}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Create account</Text>
-        <Text style={styles.subtitle}>Start organizing your study time.</Text>
-
-        <AuthInput
-          label="Full name"
-          placeholder="Your name"
-          autoCapitalize="words"
-          value={name}
-          onChangeText={setName}
-          error={errors.name}
-        />
-        <AuthInput
-          label="Email"
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-          error={errors.email}
-        />
-        <AuthInput
-          label="Password"
-          placeholder="At least 6 characters"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          error={errors.password}
-        />
-        <AuthInput
-          label="Confirm password"
-          placeholder="Repeat your password"
-          secureTextEntry
-          value={confirm}
-          onChangeText={setConfirm}
-          error={errors.confirm}
-        />
-
-        <TouchableOpacity style={styles.button} onPress={onSubmit} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign Up</Text>}
-        </TouchableOpacity>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Already have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-            <Text style={styles.link}>Log In</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <AuthInput
+        label="Full name"
+        placeholder="Your name"
+        autoCapitalize="words"
+        value={name}
+        onChangeText={setName}
+        error={errors.name}
+      />
+      <AuthInput
+        label="Email"
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+        error={errors.email}
+      />
+      <AuthInput
+        label="Password"
+        placeholder="At least 6 characters"
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
+        error={errors.password}
+      />
+      <AuthInput
+        label="Confirm password"
+        placeholder="Repeat your password"
+        secureTextEntry
+        value={confirm}
+        onChangeText={setConfirm}
+        error={errors.confirm}
+      />
+      <Button title={busy ? 'Please wait...' : 'Sign Up'} onPress={onSubmit} disabled={busy} />
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F9FAFB' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 28, fontWeight: '800', color: '#111827' },
-  subtitle: { fontSize: 15, color: '#6B7280', marginTop: 6, marginBottom: 28 },
-  button: {
-    height: 50, borderRadius: 12, backgroundColor: '#4F46E5',
-    alignItems: 'center', justifyContent: 'center', marginTop: 8,
-  },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
-  footerText: { color: '#6B7280' },
-  link: { color: '#4F46E5', fontWeight: '700' },
-});

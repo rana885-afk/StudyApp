@@ -1,18 +1,30 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useSchedule } from '../viewmodels/useSchedule';
 import { formatTime12 } from '../utils/time';
+import Button from '../components/Button';
+import EmptyState from '../components/EmptyState';
+import { colors, spacing, radius, shadow, fonts } from '../theme';
+
+function Row({ label, value, last }) {
+  return (
+    <View style={[styles.row, last && { borderBottomWidth: 0 }]}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value || '-'}</Text>
+    </View>
+  );
+}
 
 export default function SessionDetailsScreen({ navigation, route }) {
   const { getSession, deleteSession } = useSchedule();
   const session = getSession(route.params?.id);
 
-  
   if (!session) {
     return (
       <SafeAreaView style={styles.container}>
-        <Text style={styles.empty}>This session no longer exists.</Text>
+        <EmptyState icon="help-circle-outline" text="This session no longer exists." />
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
           <Text style={styles.backText}>Go Back</Text>
         </TouchableOpacity>
@@ -34,41 +46,36 @@ export default function SessionDetailsScreen({ navigation, route }) {
     ]);
   };
 
-  const Row = ({ label, value }) => (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value || '-'}</Text>
-    </View>
-  );
-
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+    <SafeAreaView style={styles.container} edges={['left', 'right', 'bottom']}>
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.title}>{session.subject}</Text>
+        <View style={styles.rule} />
 
         <View style={styles.timePill}>
+          <Ionicons name="time-outline" size={16} color={colors.primary} />
           <Text style={styles.timeText}>
-                        {session.day}  •  {formatTime12(session.startTime)} - {formatTime12(session.endTime)}
+            {session.day}  ·  {formatTime12(session.startTime)} - {formatTime12(session.endTime)}
           </Text>
         </View>
 
         <View style={styles.card}>
           <Row label="Subject" value={session.subject} />
           <Row label="Day" value={session.day} />
-                    <Row label="Start time" value={formatTime12(session.startTime)} />
-                    <Row label="End time" value={formatTime12(session.endTime)} />
-          <Row label="Notes" value={session.notes} />
+          <Row label="Start time" value={formatTime12(session.startTime)} />
+          <Row label="End time" value={formatTime12(session.endTime)} />
+          <Row label="Notes" value={session.notes} last />
         </View>
 
-        <TouchableOpacity
-          style={styles.primaryBtn}
+        <Button
+          title="Edit session"
+          icon="create-outline"
           onPress={() => navigation.navigate('AddStudySession', { id: session.id })}
-        >
-          <Text style={styles.primaryText}>Edit Session</Text>
-        </TouchableOpacity>
+        />
 
         <TouchableOpacity style={styles.deleteBtn} onPress={onDelete}>
-          <Text style={styles.deleteText}>Delete Session</Text>
+          <Ionicons name="trash-outline" size={18} color={colors.danger} />
+          <Text style={styles.deleteText}>Delete session</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
@@ -76,32 +83,29 @@ export default function SessionDetailsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
-  content: { padding: 20 },
-  title: { fontSize: 26, fontWeight: '800', color: '#111827' },
+  container: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  title: { fontFamily: fonts.heading, fontSize: 32, fontWeight: '700', color: colors.text },
+  rule: { width: 40, height: 3, backgroundColor: colors.primary, marginTop: spacing.sm },
   timePill: {
-    alignSelf: 'flex-start', backgroundColor: '#EEF2FF', paddingHorizontal: 12,
-    paddingVertical: 6, borderRadius: 20, marginTop: 12, marginBottom: 20,
+    flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
+    backgroundColor: colors.primaryLight, paddingHorizontal: 12, paddingVertical: 6,
+    borderRadius: radius.sm, marginTop: spacing.md, marginBottom: spacing.lg,
   },
-  timeText: { color: '#4F46E5', fontWeight: '700' },
+  timeText: { color: colors.primary, fontWeight: '700', marginLeft: 6 },
   card: {
-    backgroundColor: '#fff', borderRadius: 14, borderWidth: 1,
-    borderColor: '#E5E7EB', padding: 16, marginBottom: 20,
+    backgroundColor: colors.card, borderRadius: radius.md,
+    paddingHorizontal: spacing.md, marginBottom: spacing.lg, ...shadow,
   },
-  row: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F3F4F6' },
-  rowLabel: { fontSize: 12, color: '#6B7280', marginBottom: 2 },
-  rowValue: { fontSize: 16, color: '#111827' },
-  primaryBtn: {
-    height: 50, borderRadius: 12, backgroundColor: '#4F46E5',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  primaryText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  row: { paddingVertical: spacing.md, borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowLabel: { fontSize: 11, color: colors.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 2 },
+  rowValue: { fontSize: 16, color: colors.text, fontWeight: '600' },
   deleteBtn: {
-    height: 50, borderRadius: 12, borderWidth: 1, borderColor: '#EF4444',
-    alignItems: 'center', justifyContent: 'center', marginTop: 12,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    height: 48, borderRadius: radius.md, borderWidth: 1.5, borderColor: colors.danger,
+    marginTop: spacing.sm,
   },
-  deleteText: { color: '#EF4444', fontSize: 16, fontWeight: '700' },
-  empty: { textAlign: 'center', color: '#6B7280', marginTop: 80, fontSize: 16 },
-  backBtn: { alignSelf: 'center', marginTop: 20 },
-  backText: { color: '#4F46E5', fontWeight: '700', fontSize: 16 },
+  deleteText: { color: colors.danger, fontSize: 15, fontWeight: '700', marginLeft: 8 },
+  backBtn: { alignSelf: 'center', marginTop: spacing.lg },
+  backText: { color: colors.primary, fontWeight: '800', fontSize: 16 },
 });

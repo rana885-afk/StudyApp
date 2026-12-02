@@ -10,6 +10,7 @@ export function TasksProvider({ children }) {
   const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState('');
 
   const storageKey = user ? `tasks_${user.id}` : null;
 
@@ -18,20 +19,35 @@ export function TasksProvider({ children }) {
     if (!storageKey) {
       setTasks([]);
       setLoaded(false);
+      setError('');
       return;
     }
     (async () => {
-      const raw = await AsyncStorage.getItem(storageKey);
-      setTasks(raw ? JSON.parse(raw) : []);
-      setLoaded(true);
+      try {
+        const raw = await AsyncStorage.getItem(storageKey);
+        const parsed = raw ? JSON.parse(raw) : [];
+        setTasks(Array.isArray(parsed) ? parsed : []);
+        setError('');
+      } catch (err) {
+        // Corrupted or unreadable data: start empty instead of crashing
+        setTasks([]);
+        setError('Could not load your tasks. Starting with an empty list.');
+      } finally {
+        setLoaded(true);
+      }
     })();
   }, [storageKey]);
 
   // Save whenever the tasks change
   useEffect(() => {
-    if (storageKey && loaded) {
-      AsyncStorage.setItem(storageKey, JSON.stringify(tasks));
-    }
+    if (!storageKey || !loaded) return;
+    (async () => {
+      try {
+        await AsyncStorage.setItem(storageKey, JSON.stringify(tasks));
+      } catch (err) {
+        setError('Could not save your tasks. Check your device storage.');
+      }
+    })();
   }, [tasks, storageKey, loaded]);
 
   const addTask = (data) => setTasks((prev) => [createTask(data), ...prev]);
@@ -49,6 +65,8 @@ export function TasksProvider({ children }) {
 
   const getTask = (id) => tasks.find((t) => t.id === id);
 
+  const clearError = () => setError('');
+
   const pendingTasks = tasks.filter((t) => !t.completed);
   const completedTasks = tasks.filter((t) => t.completed);
 
@@ -63,6 +81,8 @@ export function TasksProvider({ children }) {
         deleteTask,
         toggleComplete,
         getTask,
+        error,
+        clearError,
       }}
     >
       {children}

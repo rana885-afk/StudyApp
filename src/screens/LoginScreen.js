@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import {
-  View, Text, TouchableOpacity, StyleSheet, KeyboardAvoidingView,
-  Platform, ScrollView, ActivityIndicator, Alert,
-} from 'react-native';
+import { Alert } from 'react-native';
+import AuthLayout from '../components/AuthLayout';
 import AuthInput from '../components/AuthInput';
+import Button from '../components/Button';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginScreen({ navigation }) {
@@ -34,57 +33,30 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Open your notebook and pick up where you left off."
+      footerText="Don't have an account?"
+      footerLink="Sign Up"
+      onFooterPress={() => navigation.navigate('SignUp')}
     >
-      <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Log in to continue planning your study.</Text>
-
-        <AuthInput
-          label="Email"
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          value={email}
-          onChangeText={setEmail}
-          error={errors.email}
-        />
-        <AuthInput
-          label="Password"
-          placeholder="Your password"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
-          error={errors.password}
-        />
-
-        <TouchableOpacity style={styles.button} onPress={onSubmit} disabled={busy}>
-          {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Log In</Text>}
-        </TouchableOpacity>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>Don't have an account? </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('SignUp')}>
-            <Text style={styles.link}>Sign Up</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <AuthInput
+        label="Email"
+        placeholder="you@example.com"
+        keyboardType="email-address"
+        value={email}
+        onChangeText={setEmail}
+        error={errors.email}
+      />
+      <AuthInput
+        label="Password"
+        placeholder="Your password"
+        secureTextEntry
+        value={password}
+        onChangeText={setPassword}
+        error={errors.password}
+      />
+      <Button title={busy ? 'Please wait...' : 'Log In'} onPress={onSubmit} disabled={busy} />
+    </AuthLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#F9FAFB' },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 24 },
-  title: { fontSize: 28, fontWeight: '800', color: '#111827' },
-  subtitle: { fontSize: 15, color: '#6B7280', marginTop: 6, marginBottom: 28 },
-  button: {
-    height: 50, borderRadius: 12, backgroundColor: '#4F46E5',
-    alignItems: 'center', justifyContent: 'center', marginTop: 8,
-  },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 24 },
-  footerText: { color: '#6B7280' },
-  link: { color: '#4F46E5', fontWeight: '700' },
-});
